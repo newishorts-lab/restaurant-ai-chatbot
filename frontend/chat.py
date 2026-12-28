@@ -13,6 +13,10 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from backend import ai_engine, chatbot, database
 
+from setup_database import initialize_database
+
+initialize_database()
+
 st.set_page_config(
     page_title="Foodie Corner",
     page_icon="FC",
@@ -181,9 +185,9 @@ with st.sidebar:
     groq_status = get_groq_status()
     if groq_status["model_ready"]:
     st.caption("Groq AI is connected and ready")
-    elif groq_status["available"]:
+elif groq_status["available"]:
     st.caption("Groq connected, but configured model unavailable")
-    else:
+else:
     st.caption("Using verified SQLite answers")
 
     if st.button("Clear conversation", use_container_width=True):

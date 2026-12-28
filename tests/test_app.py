@@ -74,7 +74,7 @@ class RestaurantChatbotTests(unittest.TestCase):
     def test_category_matching_does_not_match_inside_other_words(self):
         self.assertIsNone(chatbot._category_in("steak"))
 
-    def test_recommendation_uses_sql_fallback_when_ollama_is_down(self):
+    def test_recommendation_uses_sql_fallback_when_groq_is_down(self):
         with patch.object(
             chatbot.ai_engine,
             "choose_recommendations",

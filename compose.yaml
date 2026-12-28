@@ -1,0 +1,15 @@
+services:
+  restaurant-chatbot:
+    build: .
+    container_name: restaurant-chatbot-app
+    ports:
+      - "8501:8501"
+    volumes:
+      - restaurant-data:/app/database
+    environment:
+      - GROQ_API_KEY
+      - GROQ_MODEL=openai/gpt-oss-20b
+    restart: unless-stopped
+
+volumes:
+  restaurant-data:

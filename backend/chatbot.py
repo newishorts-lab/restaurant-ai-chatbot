@@ -157,7 +157,7 @@ def respond(
     history: Optional[Sequence[Dict[str, str]]] = None,
     conversation_id: Optional[str] = None,
 ) -> str:
-    """Answer one message, using SQL for facts and Ollama only for selections."""
+    """Answer one message, using SQL for facts and Groq only for selections."""
     if not message or not message.strip():
         return "Please type a question and I'll be happy to help."
 
@@ -254,9 +254,9 @@ def respond(
                             max_price=budget,
                         )
                         if not valid:
-                            LOGGER.warning("Ollama recommendation failed validation: %s", _reason)
+                            LOGGER.warning("Groq recommendation failed validation: %s", _reason)
                             raise ai_engine.AIEngineError(
-                                "Ollama's selection did not match verified menu data."
+                                "Groq's selection did not match verified menu data."
                             )
                         by_id = {row["item_id"]: row for row in matching}
                         selected = [by_id[item_id] for item_id in selected_ids]
@@ -270,7 +270,7 @@ def respond(
                         answer = _format_items(
                             matching[:3],
                             "Here are verified menu matches. "
-                            "Local AI is unavailable, so these are basic database "
+                            "AI recommendations are unavailable, so these are basic database "
                             "matches rather than AI-ranked suggestions:",
                         )
                 else:

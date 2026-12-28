@@ -1,32 +1,46 @@
-"""Connection to the locally running Ollama service."""
+
+"""Connection to the Groq AI service."""
 
 import json
 from typing import Dict, List, Sequence
 
 import requests
 
-from config.settings import OLLAMA_MODEL, OLLAMA_URL
+from config.settings import GROQ_API_KEY, GROQ_API_URL, GROQ_MODEL
 from backend.prompts import RECOMMENDATION_SYSTEM_PROMPT
 
 
 class AIEngineError(RuntimeError):
-    """A clear, user-actionable problem with the local AI service."""
+    """A clear, user-actionable problem with the AI service."""
 
 
-def check_ollama() -> Dict:
-    """Report whether Ollama is reachable and the configured model is present."""
+def check_groq() -> Dict:
+    """Check whether Groq is reachable and the configured model is available."""
+    if not GROQ_API_KEY:
+        return {
+            "available": False,
+            "model_ready": False,
+            "error": "GROQ_API_KEY is not configured.",
+        }
+
     try:
-        response = requests.get(OLLAMA_URL + "/api/tags", timeout=1.5)
+        response = requests.get(
+            GROQ_API_URL + "/models",
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+            timeout=10,
+        )
         response.raise_for_status()
-        models = response.json().get("models", [])
+        models = response.json().get("data", [])
     except (requests.RequestException, ValueError) as error:
-        return {"available": False, "model_ready": False, "error": str(error)}
+        return {
+            "available": False,
+            "model_ready": False,
+            "error": str(error),
+        }
 
-    model_names = [model.get("name", "") for model in models]
-    ready = any(
-        name == OLLAMA_MODEL or name.startswith(OLLAMA_MODEL + ":")
-        for name in model_names
-    )
+    model_names = [model.get("id", "") for model in models]
+    ready = GROQ_MODEL in model_names
+
     return {
         "available": True,
         "model_ready": ready,
@@ -38,9 +52,14 @@ def check_ollama() -> Dict:
 def choose_recommendations(
     question: str, history: Sequence[Dict[str, str]], candidates: List[Dict]
 ) -> List[int]:
-    """Ask Ollama to select candidate IDs; it never creates menu facts."""
+    """Ask Groq to select candidate IDs from verified database records."""
     if not candidates:
         return []
+
+    if not GROQ_API_KEY or not GROQ_MODEL:
+        raise AIEngineError(
+            "Groq is not configured. Check GROQ_API_KEY and GROQ_MODEL."
+        )
 
     conversation = [
         {"role": message["role"], "content": message["content"]}
@@ -48,6 +67,7 @@ def choose_recommendations(
         if message.get("role") in ("user", "assistant")
         and isinstance(message.get("content"), str)
     ]
+
     candidate_data = [
         {
             "item_id": item["item_id"],
@@ -59,6 +79,7 @@ def choose_recommendations(
         }
         for item in candidates
     ]
+
     conversation.append(
         {
             "role": "user",
@@ -74,31 +95,37 @@ def choose_recommendations(
 
     try:
         response = requests.post(
-            OLLAMA_URL + "/api/chat",
+            GROQ_API_URL + "/chat/completions",
+            headers={
+                "Authorization": f"Bearer {GROQ_API_KEY}",
+                "Content-Type": "application/json",
+            },
             json={
-                "model": OLLAMA_MODEL,
+                "model": GROQ_MODEL,
                 "messages": [
                     {"role": "system", "content": RECOMMENDATION_SYSTEM_PROMPT}
                 ]
                 + conversation,
-                "format": "json",
-                "stream": False,
-                "options": {"temperature": 0.1, "num_predict": 100},
+                "temperature": 0.1,
+                "max_tokens": 150,
+                "response_format": {"type": "json_object"},
             },
-            timeout=(2, 45),
+            timeout=(10, 45),
         )
         response.raise_for_status()
         body = response.json()
-        content = body.get("message", {}).get("content", "")
+        content = body["choices"][0]["message"]["content"]
         result = json.loads(content)
-    except (requests.RequestException, ValueError, TypeError, KeyError) as error:
+
+    except (requests.RequestException, ValueError, TypeError, KeyError, IndexError) as error:
         raise AIEngineError(
-            "Ollama could not complete the recommendation. Check that Ollama is "
-            "running and that the configured model is installed."
+            "Groq could not complete the recommendation. Check your API "
+            "configuration, model availability, and usage limits."
         ) from error
 
     ids = result.get("item_ids") if isinstance(result, dict) else None
-    if not isinstance(ids, list) or any(type(item_id) is not int for item_id in ids):
-        raise AIEngineError("Ollama returned an unreadable recommendation.")
-    return ids
 
+    if not isinstance(ids, list) or any(type(item_id) is not int for item_id in ids):
+        raise AIEngineError("Groq returned an unreadable recommendation.")
+
+    return ids

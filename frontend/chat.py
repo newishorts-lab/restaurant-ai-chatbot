@@ -139,8 +139,8 @@ st.markdown(
 )
 
 @st.cache_data(ttl=30)
-def get_ollama_status():
-    return ai_engine.check_ollama()
+def get_groq_status():
+    return ai_engine.check_groq()
 
 
 if "messages" not in st.session_state:
@@ -178,13 +178,13 @@ with st.sidebar:
 
     st.markdown("<hr>", unsafe_allow_html=True)
     st.markdown('<p class="side-label">Assistant status</p>', unsafe_allow_html=True)
-    ollama_status = get_ollama_status()
-    if ollama_status["model_ready"]:
-        st.caption("Local AI is ready")
-    elif ollama_status["available"]:
-        st.caption("Ollama needs the configured model")
+    groq_status = get_groq_status()
+    if groq_status["model_ready"]:
+    st.caption("Groq AI is connected and ready")
+    elif groq_status["available"]:
+    st.caption("Groq connected, but configured model unavailable")
     else:
-        st.caption("Using verified SQLite answers")
+    st.caption("Using verified SQLite answers")
 
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []

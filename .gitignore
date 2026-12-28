@@ -1,0 +1,23 @@
+
+# Python files
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets and environment variables
+.env
+.env.*
+
+# Mac system files
+.DS_Store
+
+# Database files (avoid uploading customer data)
+*.db
+*.sqlite3
+
+# Logs
+*.log

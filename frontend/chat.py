@@ -183,12 +183,13 @@ with st.sidebar:
     st.markdown("<hr>", unsafe_allow_html=True)
     st.markdown('<p class="side-label">Assistant status</p>', unsafe_allow_html=True)
     groq_status = get_groq_status()
+
     if groq_status["model_ready"]:
-    st.caption("Groq AI is connected and ready")
-elif groq_status["available"]:
-    st.caption("Groq connected, but configured model unavailable")
-else:
-    st.caption("Using verified SQLite answers")
+        st.caption("Groq AI is connected and ready")
+    elif groq_status["available"]:
+        st.caption("Groq connected, but configured model unavailable")
+    else:
+        st.caption("Using verified SQLite answers")
 
     if st.button("Clear conversation", use_container_width=True):
         st.session_state.messages = []
